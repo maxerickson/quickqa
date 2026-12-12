@@ -28,6 +28,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--line); fo
 <body>
 <h1>Building an OSM QA tool in conversation</h1>
 <p class="lede">This is how <a href="../README.md">this script</a> came about: nine messages with Claude, in order, with my side word for word. The errors are real, and so are the wrong guesses.</p>
+<p>A real run of the script on the Michigan extract: <a href="sample-report.html">sample report</a>. Its header gives when it was generated and how old the OSM data was.</p>
 <p class="note">Claude couldn’t run any of the code, so every fix below came from me running it and pasting back what happened.</p>
 
 <h2>1. The idea</h2>
@@ -67,6 +68,13 @@ Version: 4.3.2</pre></blockquote>
 <h2>9. A web page instead of CSV</h2>
 <blockquote><p>a web page with 2 tabs and simple tables would work better for me.</p></blockquote>
 <p>Claude replaced the CSV output with a static <code>report.html</code>: two tabs, one plain table each, and iD and JOSM links per row. It follows the system’s light or dark theme and opens straight to the second tab at <code>#nosurface</code>.</p>
+
+<h2>Later: ranking by importance (summary)</h2>
+<p class="note">The nine messages above produced the tool as first run. This part covers what was added afterwards, and it is summarized, not quoted.</p>
+<p>For bicycle routing, a long way with no surface matters most when a router might actually choose it. So the report gained a third tab, “Connectors”. A second pass over the file records which road types meet each end of every no-surface way. Ways tagged <code>bicycle=no</code> or <code>access=private</code>/<code>no</code> are left out, since a surface tag wouldn’t change their routing.</p>
+<p>The tab shows two tables of the same ways for comparison. The naive one ranks by miles × (1 + the number of connected ends). The weighted one uses √miles × (1 + a weight for each end), with 1.0 for a main road (trunk through tertiary) or cycleway, 0.75 for a designated path, and 0.5 for an unclassified road. Each table also shows the way’s rank in the other one. In the sample report, 38 of the top 50 ways appear in both lists, and the weighted top 50 reaches no lower than 73rd in the naive ranking, so the order changes without discarding the long ways. The weighted top 50 still runs from about 3.8 to 10.9 miles, so stronger damping would be the next thing to try if shorter links should rise.</p>
+<p>The weights are guesses. The 0.5 for unclassified is the shakiest, because in the US the split between residential and unclassified is applied inconsistently, so it may drop to zero. Tertiary stays at full weight: on Michigan’s section-line county roads, when several run in parallel only the more improved one is usually tertiary, so a residential way meeting tertiary roads is often an unimproved parallel road, which is where a surface tag helps a cyclist most.</p>
+<p>The report header now shows the OSM data timestamp read from the PBF header, with its age in days, and the page carries the ODbL credit.</p>
 
 <footer>
 <p>Anything the script generates contains data derived from OpenStreetMap. © OpenStreetMap contributors, <a href="https://www.openstreetmap.org/copyright">ODbL</a>.</p>

@@ -1,6 +1,7 @@
 import argparse
+import os
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from math import sqrt
 
 import osmium
@@ -42,6 +43,31 @@ NAIVE = {k for k in WEIGHTS if k != "unclassified"}
 
 def end_weight(labels):
     return max(WEIGHTS[l] for l in labels) if labels else 0.0
+
+
+def pbf_data_time(path):
+    """OSM data timestamp from the PBF header (Geofabrik sets it, and
+    pyosmium-up-to-date advances it). Returns an aware datetime or None."""
+    try:
+        reader = osmium.io.Reader(path, osmium.osm.NOTHING)
+        try:
+            ts = reader.header().get("osmosis_replication_timestamp")
+        finally:
+            reader.close()
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")) if ts else None
+    except Exception:
+        return None
+
+
+def data_stamp(path):
+    when = pbf_data_time(path)
+    if when:
+        days = (datetime.now(timezone.utc) - when).days
+        age = "less than a day old" if days < 1 else f"{days} day{'s' if days != 1 else ''} old"
+        return f"OSM data as of {when:%Y-%m-%d %H:%M} UTC ({age})"
+    mtime = datetime.fromtimestamp(os.path.getmtime(path))
+    return (f"No OSM data timestamp in the file header; file last modified "
+            f"{mtime:%Y-%m-%d %H:%M}")
 
 
 def load_skip(path):
@@ -118,11 +144,12 @@ td:nth-child(1), td:nth-child(2), th:nth-child(1), th:nth-child(2) { text-align:
 td:nth-child(6), td:nth-child(7), th:nth-child(6), th:nth-child(7) { text-align:right; }
 tbody tr:hover { background:var(--hover); }
 a { color:var(--accent); }
+footer { margin-top:2rem; color:var(--muted); font-size:.85rem; }
 </style>
 </head>
 <body>
 <h1>Michigan residential roads: QA</h1>
-<p class="meta">Generated __WHEN__ from __PBF__. JOSM links need remote control enabled.</p>
+<p class="meta">Generated __WHEN__ from __PBF__. __STAMP__. JOSM links need remote control enabled.</p>
 
 <div class="tabs" role="tablist">
   <button role="tab" id="t-unnamed" aria-selected="true" aria-controls="p-unnamed">Unnamed (__N_UNNAMED__)</button>
@@ -150,6 +177,8 @@ access=private/no are left out.</p>
 unclassified roads. "Other rank" in each table is the way&rsquo;s position in the other one.</p>
 <div class="scroll">__TABLE_NAIVE__</div>
 </section>
+
+<footer>Contains data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).</footer>
 
 <script>
 const tabs = document.querySelectorAll('[role=tab]');
@@ -243,6 +272,7 @@ def main():
     html = (PAGE
             .replace("__WHEN__", datetime.now().strftime("%Y-%m-%d %H:%M"))
             .replace("__PBF__", args.pbf)
+            .replace("__STAMP__", data_stamp(args.pbf))
             .replace("__N_UNNAMED__", f"{len(unnamed):,}")
             .replace("__N_NOSURF__", f"{len(nosurf):,}")
             .replace("__N_CONN__", f"{len(connectors):,}")

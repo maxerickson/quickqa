@@ -17,7 +17,7 @@ curl -L -o michigan.osm.pbf https://download.geofabrik.de/north-america/us/michi
 pyosmium-up-to-date -v michigan.osm.pbf && python qa.py --top 50 --skip skip.txt
 ```
 
-Open `report.html` in a browser.
+Open `report.html` in a browser. Its header shows when it was generated and the OSM data timestamp read from the PBF header, with its age. A real run is saved as [`docs/sample-report.html`](docs/sample-report.html); regenerate it with `python qa.py --out docs/sample-report.html`.
 
 | Option | Meaning |
 |---|---|
