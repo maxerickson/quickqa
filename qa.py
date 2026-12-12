@@ -100,7 +100,7 @@ PAGE = """<!doctype html>
   :root { --bg:#16181b; --fg:#e6e6e6; --muted:#999; --line:#33373d; --accent:#7ab0ff; --hover:#1e2227; }
 }
 body { font:16px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg);
-       max-width:46rem; margin:2rem auto; padding:0 1rem; }
+       max-width:58rem; margin:2rem auto; padding:0 1rem; }
 h1 { font-size:1.3rem; margin:0 0 .25rem; }
 h2 { font-size:1.05rem; margin:1.5rem 0 0; }
 p.meta { color:var(--muted); margin:.75rem 0 0; font-size:.9rem; }
@@ -112,8 +112,10 @@ p.meta { color:var(--muted); margin:.75rem 0 0; font-size:.9rem; }
 section[hidden] { display:none; }
 .scroll { overflow-x:auto; }
 table { border-collapse:collapse; width:100%; margin-top:.75rem; }
-th, td { text-align:left; padding:.4rem .6rem; border-bottom:1px solid var(--line); white-space:nowrap; }
+th, td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid var(--line); }
+td:nth-child(-n+3), td:nth-child(n+6) { white-space:nowrap; }
 td:nth-child(1), td:nth-child(2), th:nth-child(1), th:nth-child(2) { text-align:right; }
+td:nth-child(6), td:nth-child(7), th:nth-child(6), th:nth-child(7) { text-align:right; }
 tbody tr:hover { background:var(--hover); }
 a { color:var(--accent); }
 </style>

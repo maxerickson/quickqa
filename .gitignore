@@ -1,0 +1,5 @@
+*.osm.pbf
+report.html
+.venv/
+__pycache__/
+oldstuff/

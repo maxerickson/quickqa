@@ -1,0 +1,2 @@
+# Way IDs to ignore, one per line. Comments allowed after #.
+# Example: 123456789  # really is unnamed, confirmed on the ground

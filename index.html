@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Building an OSM QA tool in conversation</title>
+<style>
+:root { --bg:#fbfaf7; --fg:#1f2328; --muted:#5f6670; --line:#dcd9d2; --accent:#1a5fb4; --quote:#eef3f9; --code:#f1efe9; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#15171a; --fg:#e4e4e4; --muted:#9a9fa7; --line:#33373d; --accent:#7ab0ff; --quote:#1b2430; --code:#1e2125; }
+}
+html { background:var(--bg); }
+body { font:17px/1.6 Georgia, "Times New Roman", serif; color:var(--fg); background:var(--bg);
+       max-width:40rem; margin:2.5rem auto; padding:0 1.1rem; }
+h1 { font-size:1.6rem; line-height:1.25; margin:0 0 .5rem; }
+h2 { font-size:1.1rem; margin:2.2rem 0 .5rem; font-family:system-ui, sans-serif; }
+p { margin:.6rem 0; }
+.lede, .note { color:var(--muted); }
+blockquote { margin:.8rem 0; padding:.6rem .9rem; background:var(--quote);
+             border-left:3px solid var(--accent); }
+blockquote p { margin:0; }
+pre { background:var(--code); padding:.7rem .9rem; overflow-x:auto; font-size:.85rem; line-height:1.45; }
+code { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.9em; }
+a { color:var(--accent); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--line); font-size:.9rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<h1>Building an OSM QA tool in conversation</h1>
+<p class="lede">This is how <a href="../README.md">this script</a> came about: nine messages with Claude, in order, with my side word for word. The errors are real, and so are the wrong guesses.</p>
+<p class="note">Claude couldn’t run any of the code, so every fix below came from me running it and pasting back what happened.</p>
+
+<h2>1. The idea</h2>
+<blockquote><p>I want to make a small qa project for openstreetmap. Goal would be to search Michigan data and find the longest unnamed highway=residential and longest highway=residential missing the surface tag, so they could both be updated.</p></blockquote>
+<p>Claude compared the Overpass API with a Geofabrik extract processed by osmium, and recommended starting with Overpass. It wrote a script that asked Overpass for each way’s length server-side and printed the longest, with links to view and edit each one. It also raised the design questions that mattered later: <code>noname=yes</code>, ways split into several pieces, <code>surface:left</code> and <code>surface:right</code>, and long “residential” roads that are really something else.</p>
+
+<h2>2. A 406 error</h2>
+<blockquote><p>I got a 406 error. Overpass wants a specific client name.</p></blockquote>
+<p>The public Overpass servers reject the default <code>python-requests</code> User-Agent. Claude added a descriptive User-Agent header naming the project and a contact address.</p>
+
+<h2>3. A 502 error</h2>
+<blockquote><p>I didn't include a url, since I haven't hosted the project yet, and I got a 502 error.</p></blockquote>
+<p>A URL isn’t needed, since a project name and an email are enough. The 502 was the server giving up on a statewide query, not a problem with the headers. Claude switched the project to the Geofabrik Michigan extract and pyosmium, which has no timeouts or rate limits.</p>
+
+<h2>4. Updates and more results</h2>
+<blockquote><p>I'm not worried about the grouping. The unnamed way is likely to be untouched for a long time, and adding the surface to the long way with no surface improves cycle routing by eliminating "large" ambiguous data. Can the osmium version do incremental updates so it can be run from time to time? Also probably worth being able to ask for more than 1 of each.</p></blockquote>
+<p>Claude dropped the road-grouping idea. It added <code>pyosmium-up-to-date</code>, which applies Geofabrik’s daily diffs to the file in place, and noted that the scan itself still reads the whole file each run. It also added <code>--top N</code> and a <code>--skip</code> file for false positives.</p>
+
+<h2>5. A wrong guess</h2>
+<blockquote><p>AttributeError: module 'osmium.geom' has no attribute 'haversine'</p></blockquote>
+<p>Claude had guessed the name of osmium’s distance helper and got it wrong. It supplied a pure-Python haversine function so the script would work on any version.</p>
+
+<h2>6. The version</h2>
+<blockquote><pre>(.venv) max@max4&gt; pip show osmium          ~/OSM Projects/Long and Unnamed Ways
+Name: osmium
+Version: 4.3.2</pre></blockquote>
+<p>Claude confirmed that the rest of the script matched the 4.x API, and suggested a filter so the Python loop would only see highway ways.</p>
+
+<h2>7. Is the built-in faster?</h2>
+<blockquote><p>will the built in run faster?</p></blockquote>
+<p>Per way, yes, because it’s C++. Overall it makes little difference, since most of the runtime is reading the file and building the node location index. Claude suggested the likely name, <code>haversine_distance</code>, but said it wasn’t certain.</p>
+
+<h2>8. Drop the ceremony</h2>
+<blockquote><p>haversine is in there, let's use it without all the ceremony.</p></blockquote>
+<p>The helper function and the try/except fallback came out, and the script calls <code>osmium.geom.haversine_distance(obj.nodes)</code> directly.</p>
+
+<h2>9. A web page instead of CSV</h2>
+<blockquote><p>a web page with 2 tabs and simple tables would work better for me.</p></blockquote>
+<p>Claude replaced the CSV output with a static <code>report.html</code>: two tabs, one plain table each, and iD and JOSM links per row. It follows the system’s light or dark theme and opens straight to the second tab at <code>#nosurface</code>.</p>
+
+<footer>
+<p>Anything the script generates contains data derived from OpenStreetMap. © OpenStreetMap contributors, <a href="https://www.openstreetmap.org/copyright">ODbL</a>.</p>
+</footer>
+</body>
+</html>
